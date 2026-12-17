@@ -87,7 +87,7 @@ export function ClassifierTracePanel({
             <span />
             <span />
           </span>
-          <span>Decisions API の4分類器を実行しています</span>
+          <span>Decisions API の5分類器を実行しています</span>
         </div>
       </div>
     );
@@ -195,7 +195,7 @@ export function ClassifierTracePanel({
                 <span className="inline-flex size-5 items-center justify-center rounded-full border-2 border-border bg-accent-purple/60 text-[11px]">
                   2
                 </span>
-                Gemini Decisions API（4分類器を1回で同時実行）
+                Gemini Decisions API（5分類器を1回で同時実行）
               </h3>
               <div className="flex items-center gap-1.5">
                 <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[10px] font-black">
@@ -415,6 +415,12 @@ export function ClassifierTracePanel({
                 </div>
               </div>
             </div>
+            {snapshot.evidence !== undefined && (
+              <div className="rounded-xl border-2 border-border bg-secondary-background p-2.5 text-xs font-bold">
+                ⑤ evidence（根拠の有無）　{formatScore(snapshot.evidence)}
+                {isAskValid ? "（0.60 未満で追加調査）" : "（判定対象外）"}
+              </div>
+            )}
           </section>
         )}
 
@@ -426,7 +432,7 @@ export function ClassifierTracePanel({
                 <span className="inline-flex size-5 items-center justify-center rounded-full border-2 border-border bg-accent-mint text-[11px]">
                   3
                 </span>
-                「わからない」検出 → 外部検索＆再判定
+                外部検索と再判定
               </h3>
               <span className="inline-flex items-center gap-1 rounded-full border-2 border-border bg-secondary-background px-2 py-0.5 text-[11px] font-black">
                 <Search className="size-3" aria-hidden="true" />
@@ -484,7 +490,7 @@ export function ClassifierTracePanel({
               </div>
             ) : (
               <p className="m-0 text-xs font-bold text-foreground/80">
-                外部検索で記事・事実を取得できなかったため、1回目の「わからない」をそのまま返しました。
+                外部検索で記事・事実を取得できなかったため、「わからない」を返しました。
               </p>
             )}
           </section>
@@ -493,7 +499,7 @@ export function ClassifierTracePanel({
             <div className="flex items-center gap-2 rounded-xl border-2 border-dashed border-border/50 bg-background/70 px-3 py-2 text-xs font-bold text-foreground/75">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
               <span>
-                1回目の判定で「わからない」にならなかったため、Wikipedia / Google
+                追加調査の条件に該当しなかったため、Wikipedia / Google
                 検索のフォールバックは実行されませんでした。
               </span>
             </div>

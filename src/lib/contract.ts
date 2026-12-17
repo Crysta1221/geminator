@@ -52,7 +52,7 @@ const token = z.string().min(10).max(8000);
 export const registerInput = z.object({
   answer: z.string().trim().min(1).max(LIMITS.answer),
   notes: z.string().trim().max(LIMITS.notes).default(""),
-  /** When true, use Google Search only for questions answered as `unknown`. */
+  /** When true, use Google Search instead of Wikipedia for additional research. */
   useSearch: z.boolean().default(false),
   apiKey,
 });
@@ -202,6 +202,7 @@ export type TranscribeResult = {
 };
 
 export type InspectDecisionSnapshot = {
+  evidence?: number;
   intent: {
     choice: "question" | "guess";
     probabilities: { question: number; guess: number };

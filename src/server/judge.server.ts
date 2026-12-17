@@ -27,6 +27,7 @@ export type ChatIntent = "question" | "guess";
 export const CHAT_INTENTS = ["question", "guess"] as const;
 
 export type QuestionDecision = {
+  evidenceNoul?: number;
   askableNoul: number;
   answerChoice: Verdict;
   answerConfidence: number;
@@ -42,6 +43,7 @@ export type GuessDecision = {
 export type ChatDecision = {
   intentChoice: ChatIntent;
   intentProbabilities: Record<ChatIntent, number>;
+  evidenceNoul?: number;
   askableNoul: number;
   answerChoice: Verdict;
   answerConfidence: number;

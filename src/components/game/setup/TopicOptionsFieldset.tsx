@@ -37,7 +37,7 @@ export function TopicOptionsFieldset({
             className="flex items-center gap-1.5 text-xs font-black sm:text-sm"
           >
             <Search className="size-3.5 shrink-0" aria-hidden="true" />
-            わからないときに Google 検索を使う
+            追加調査に Google 検索を使う
           </Label>
           <p className="m-0 text-[11px] leading-snug font-bold text-foreground/80 [@media(max-height:700px)]:hidden">
             ON なら Google 検索、OFF なら無料の Wikipedia
@@ -48,7 +48,7 @@ export function TopicOptionsFieldset({
           id={switchId}
           checked={useSearch}
           onCheckedChange={onUseSearchChange}
-          aria-label="わからないときに Google 検索を使う"
+          aria-label="追加調査に Google 検索を使う"
         />
       </div>
 

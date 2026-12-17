@@ -65,7 +65,7 @@ describe("Decisions リクエストの形", () => {
     expect(req.input).toContain("でんきねずみ");
 
     const questionKeys = Object.keys(req.questions);
-    expect(questionKeys).toEqual(["answer", "askable"]);
+    expect(questionKeys).toEqual(["answer", "askable", "evidence"]);
     for (const key of questionKeys) {
       expect(QUESTION_KEY_RE.test(key)).toBe(true);
     }
@@ -147,11 +147,11 @@ describe("Decisions リクエストの形", () => {
     }
   });
 
-  test("統合チャット用 Decisions リクエストは intent / answer / askable / guess の4問を規則どおりに含む", () => {
+  test("統合チャット用 Decisions リクエストは intent / answer / askable / guess / evidence の5問を規則どおりに含む", () => {
     const req = buildChatDecisionRequest("gemini-decision-1", SAMPLE_TOPIC, "ライチュウですね");
 
     const questionKeys = Object.keys(req.questions);
-    expect(questionKeys).toEqual(["intent", "answer", "askable", "guess"]);
+    expect(questionKeys).toEqual(["intent", "answer", "askable", "guess", "evidence"]);
     for (const key of questionKeys) {
       expect(QUESTION_KEY_RE.test(key)).toBe(true);
     }

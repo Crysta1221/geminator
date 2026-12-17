@@ -158,6 +158,39 @@ describe("config & API キーの扱い", () => {
 });
 
 describe("handleAsk の検索フロー", () => {
+  test("人物の経歴も回答の確信度が高くても根拠が薄ければ調査する", async () => {
+    const stub = createStubAI();
+    setAIFactoryForTest(() =>
+      createStubAI({
+        async judgeChat(topic, message) {
+          return { ...(await stub.judgeChat(topic, message)), evidenceNoul: 0.03 };
+        },
+      }),
+    );
+    const { token } = await handleRegister({ answer: "夏目漱石", notes: "", useSearch: false });
+    const result = await handleChat({ token, message: "イギリスに留学しましたか？" });
+    expect(result).toMatchObject({ kind: "ask", searched: true, verdict: "yes" });
+  });
+
+  for (const decisionsVersion of ["1", "2"] as const) {
+    test(`v${decisionsVersion}: 方角の比較は高確信でも調べ、記載がなければ断定しない`, async () => {
+      setAIFactoryForTest(() =>
+        createStubAI({
+          async searchWikipediaFacts() {
+            return { text: "記事内には該当する記載が見当たらない", sources: [], queries: [] };
+          },
+        }),
+      );
+      const { token } = await handleRegister({ answer: "安茂里駅", notes: "", useSearch: false });
+      const result = await handleChat({
+        token,
+        decisionsVersion,
+        message: "犀川より北にありますか？",
+      });
+      expect(result).toMatchObject({ kind: "ask", searched: true, verdict: "unknown" });
+    });
+  }
+
   test("unknown で useSearch=true のとき検索→再判定し、referenceBlob を返す", async () => {
     let judgeCalls = 0;
     let searchCalls = 0;
@@ -239,7 +272,7 @@ describe("handleAsk の検索フロー", () => {
     ]);
   });
 
-  test("useSearch=true でも、確信が低い「部分的に」は検索せずそのまま返す", async () => {
+  test("useSearch=true でも、確信が低ければ検索し、再判定も曖昧ならわからない", async () => {
     let searchCalls = 0;
     let judgeCalls = 0;
     setAIFactoryForTest(() =>
@@ -276,13 +309,13 @@ describe("handleAsk の検索フロー", () => {
       question: "日本に関係がありますか？",
     });
 
-    expect(judgeCalls).toBe(1);
-    expect(searchCalls).toBe(0);
-    expect(ask.verdict).toBe("partially_yes");
-    expect(ask.searched).toBe(false);
+    expect(judgeCalls).toBe(2);
+    expect(searchCalls).toBe(1);
+    expect(ask.verdict).toBe("unknown");
+    expect(ask.searched).toBe(true);
   });
 
-  test("useSearch=false でも、確信が低い答えは Decisions の判定をそのまま返す", async () => {
+  test("useSearch=false でも、確信が低い答えは Wikipedia で再確認する", async () => {
     let searchCalls = 0;
     setAIFactoryForTest(() =>
       createStubAI({
@@ -316,8 +349,8 @@ describe("handleAsk の検索フロー", () => {
       question: "日本に関係がありますか？",
     });
     expect(searchCalls).toBe(0);
-    expect(ask.verdict).toBe("partially_no");
-    expect(ask.searched).toBe(false);
+    expect(ask.verdict).toBe("unknown");
+    expect(ask.searched).toBe(true);
   });
 
   test("useSearch=false のときは Google 検索せず Wikipedia で補って再判定する", async () => {

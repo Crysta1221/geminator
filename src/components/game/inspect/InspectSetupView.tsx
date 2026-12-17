@@ -33,14 +33,14 @@ const PIPELINE_STEPS = [
   },
   {
     num: "3",
-    title: "4分類器を1回で同時実行",
-    desc: "Gemini Decisions API が「意図・質問妥当性・5択回答・正解一致度」の4つを1リクエストで並列計算します。",
+    title: "5分類器を1回で同時実行",
+    desc: "Gemini Decisions API が「意図・質問妥当性・5択回答・正解一致度・根拠の有無」の5つを1リクエストで並列計算します。",
     bg: "bg-accent-purple/30",
   },
   {
     num: "4",
     title: "不明時だけ検索して再判定",
-    desc: "1回目で「わからない」が最大のときだけ Wikipedia / Google 検索で事実を取得し、追記して再分類します。",
+    desc: "根拠が不足しているとき、判定が不確かなときや方角・数値などの比較では Wikipedia / Google 検索で事実を取得し、追記して再分類します。",
     bg: "bg-accent-mint/40",
   },
 ] as const;

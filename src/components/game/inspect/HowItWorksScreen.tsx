@@ -325,7 +325,7 @@ export function HowItWorksScreen({
                               ? "文字列一致ショートカット"
                               : entry.result.searchStep?.succeeded
                                 ? "Decisions + 検索再判定"
-                                : "Decisions 4分類器"}
+                                : "Decisions 5分類器"}
                           </span>
                           <span className="tabular-nums">
                             {entry.result.totalMs} ms {isSelected ? "・観察中" : "・タップで詳細"}

@@ -241,6 +241,7 @@ export function parseQuestionDecisionResponse(
     ? (answer.choice as Verdict)
     : "unknown";
   return {
+    evidenceNoul: response.answers?.evidence?.type === "noul" ? response.answers.evidence.noul : 0,
     askableNoul: askable.noul,
     answerChoice,
     answerConfidence: answer.confidence,

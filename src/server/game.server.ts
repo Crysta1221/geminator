@@ -138,13 +138,45 @@ export async function handleGenerateTopic(
   return { token: JSON.stringify(payload) };
 }
 
-async function resolveUnknownWithSearch(
+type Answer = Pick<AskResult, "verdict" | "probabilities">;
+
+function uncertain({ verdict, probabilities }: Answer) {
+  return verdict !== "invalid" && (verdict === "unknown" || probabilities[verdict] < 0.7);
+}
+
+function needsResearch(question: string, answer: Answer, evidence = 1) {
+  if (answer.verdict === "invalid") return false;
+  // Specific comparisons can be confidently wrong even when the two choices are far apart.
+  return (
+    evidence < 0.6 ||
+    uncertain(answer) ||
+    /(?:より(?:も)?|の)[東西南北]|[東西南北](?:側|岸|方)に|より(?:も)?(?:高|低|大き|小さ|長|短|古|新し|早|遅|多|少な|前|後)|[0-9０-９]+[^？?]{0,10}(?:以上|以下|未満|超え|以前|以降)/u.test(
+      question,
+    )
+  );
+}
+
+function reviewedAnswer(decision: Parameters<typeof evaluateAskDecision>[0], evidence: string) {
+  const result = evaluateAskDecision(decision);
+  if (
+    (decision.evidenceNoul ?? 1) < 0.6 ||
+    !evidence.trim() ||
+    /根拠不足|該当する記載が見当たらない/.test(evidence) ||
+    uncertain(result)
+  ) {
+    return { ...result, verdict: "unknown" as const };
+  }
+  return result;
+}
+
+async function resolveWithSearch(
   ai: AI,
   topic: TopicTokenPayload,
   question: string,
-  initial: Pick<AskResult, "verdict" | "probabilities">,
+  initial: Answer,
+  evidence: number | undefined,
 ): Promise<AskResult> {
-  if (initial.verdict !== "unknown") {
+  if (!needsResearch(question, initial, evidence)) {
     return {
       verdict: initial.verdict,
       probabilities: initial.probabilities,
@@ -161,7 +193,7 @@ async function resolveUnknownWithSearch(
       : await ai.searchWikipediaFacts(topic, question);
   } catch {
     return {
-      verdict: initial.verdict,
+      verdict: "unknown",
       probabilities: initial.probabilities,
       searched: false,
     };
@@ -177,7 +209,7 @@ async function resolveUnknownWithSearch(
   const referenceBlob = JSON.stringify(reference);
 
   const secondDecision = await ai.judgeQuestion(topic, question, facts.text);
-  const rejudged = evaluateAskDecision(secondDecision);
+  const rejudged = reviewedAnswer(secondDecision, facts.text);
 
   return {
     verdict: rejudged.verdict,
@@ -193,9 +225,8 @@ export async function handleAsk(data: z.output<typeof askInput>): Promise<AskRes
 
   const firstDecision = await ai.judgeQuestion(topic, data.question);
   // Pick the highest-probability choice from Decisions directly (no probability cutoff).
-  // Only trigger search for `unknown` when search is configured.
   const judged = evaluateAskDecision(firstDecision);
-  return resolveUnknownWithSearch(ai, topic, data.question, judged);
+  return resolveWithSearch(ai, topic, data.question, judged, firstDecision.evidenceNoul);
 }
 
 export async function handleGuess(data: z.output<typeof guessInput>): Promise<GuessResult> {
@@ -226,7 +257,13 @@ export async function handleChat(data: z.output<typeof chatInput>): Promise<Chat
     return { kind: "guess", verdict: evaluated.verdict };
   }
 
-  const askResult = await resolveUnknownWithSearch(ai, topic, data.message, evaluated);
+  const askResult = await resolveWithSearch(
+    ai,
+    topic,
+    data.message,
+    evaluated,
+    decision.evidenceNoul,
+  );
   return { kind: "ask", ...askResult };
 }
 
@@ -270,6 +307,7 @@ export async function handleInspectChat(
       choice: evaluated.kind === "guess" ? "guess" : "question",
       probabilities: decision.intentProbabilities,
     },
+    evidence: decision.evidenceNoul,
     askable: {
       score: decision.askableNoul,
       threshold: THRESHOLDS.askableMin,
@@ -305,7 +343,7 @@ export async function handleInspectChat(
     };
   }
 
-  if (evaluated.verdict !== "unknown") {
+  if (!needsResearch(data.message, evaluated, decision.evidenceNoul)) {
     return {
       final: {
         kind: "ask",
@@ -344,7 +382,7 @@ export async function handleInspectChat(
     return {
       final: {
         kind: "ask",
-        verdict: evaluated.verdict,
+        verdict: "unknown",
         probabilities: evaluated.probabilities,
         searched: false,
       },
@@ -377,7 +415,7 @@ export async function handleInspectChat(
   const rejudgeStart = performance.now();
   const secondDecision = await ai.judgeQuestion(topic, data.message, facts.text);
   const rejudgeDurationMs = Math.max(0, Math.round(performance.now() - rejudgeStart));
-  const rejudged = evaluateAskDecision(secondDecision);
+  const rejudged = reviewedAnswer(secondDecision, facts.text);
 
   const searchStep: InspectSearchStep = {
     provider,
