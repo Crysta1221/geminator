@@ -1,5 +1,5 @@
 import { FolderOpen, Music, RotateCcw, Settings, Volume2, VolumeX } from "lucide-react";
-import { type ChangeEvent, useRef } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 
 import { ApiKeyField } from "#/components/game/shared/ApiKeyField";
 import { Button } from "#/components/ui/button";
@@ -17,6 +17,7 @@ import { Label } from "#/components/ui/label";
 import { Slider } from "#/components/ui/slider";
 import { Switch } from "#/components/ui/switch";
 import { clearCustomBgm, saveCustomBgm, useCustomBgm } from "#/lib/bgm-store";
+import { readDecisionsVersion, saveDecisionsVersion } from "#/lib/decisions-version";
 import type { BgmSettings } from "#/lib/storage";
 
 const DEFAULT_BGM_LABEL = "天国と地獄（デフォルト）";
@@ -40,6 +41,8 @@ export function ApiKeySettingsDialog({
   onBgmEnabledChange,
   onBgmVolumeChange,
 }: ApiKeySettingsDialogProps) {
+  const [version, setVersion] = useState<"1" | "2">("2");
+  const [saveFailed, setSaveFailed] = useState(false);
   const volumePercent = Math.round(bgmSettings.volume * 100);
   const { fileName: customBgmName } = useCustomBgm();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -54,7 +57,11 @@ export function ApiKeySettingsDialog({
   };
 
   return (
-    <Dialog>
+    <Dialog
+      onOpenChange={(open) => {
+        if (open) setVersion(readDecisionsVersion() ?? "2");
+      }}
+    >
       <DialogTrigger
         render={
           <Button
@@ -84,6 +91,40 @@ export function ApiKeySettingsDialog({
         </DialogHeader>
 
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-foreground p-3">
+            <span id="decisions-label" className="text-sm font-black">
+              Gemini Decisions
+            </span>
+            <div
+              role="group"
+              aria-labelledby="decisions-label"
+              className="flex rounded-xl border-2 border-foreground bg-secondary-background"
+            >
+              {(["1", "2"] as const).map((next) => (
+                <Button
+                  key={next}
+                  type="button"
+                  variant="noShadow"
+                  size="sm"
+                  aria-label={`Decisions v${next}`}
+                  aria-pressed={version === next}
+                  className="w-14 cursor-pointer rounded-none border-0 bg-transparent font-black first:rounded-l-[10px] last:rounded-r-[10px] last:border-l-2 focus-visible:z-10 aria-pressed:bg-main"
+                  onClick={() => {
+                    try {
+                      saveDecisionsVersion(next);
+                      setVersion(next);
+                      setSaveFailed(false);
+                    } catch {
+                      setSaveFailed(true);
+                    }
+                  }}
+                >
+                  v{next}
+                </Button>
+              ))}
+            </div>
+            {saveFailed && <p role="alert">設定を保存できませんでした。</p>}
+          </div>
           {!serverHasKey && (
             <ApiKeyField
               apiKey={apiKey}

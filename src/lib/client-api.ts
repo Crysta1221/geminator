@@ -23,6 +23,8 @@ import {
   transcribeAudio,
 } from "#/server/game.functions";
 
+import { readDecisionsVersion } from "./decisions-version";
+
 function normalizeApiKey(apiKey?: string): string | undefined {
   const trimmed = apiKey?.trim();
   return trimmed ? trimmed : undefined;
@@ -38,6 +40,7 @@ export function runTestConnection(params: {
 }): Promise<TestConnectionResult> {
   return testConnection({
     data: {
+      decisionsVersion: readDecisionsVersion(),
       apiKey: normalizeApiKey(params.apiKey),
       checkSearch: params.checkSearch,
     },
@@ -83,6 +86,7 @@ export function submitQuestion(params: {
 }): Promise<AskResult> {
   return askQuestion({
     data: {
+      decisionsVersion: readDecisionsVersion(),
       token: params.token,
       question: params.question.trim(),
       apiKey: normalizeApiKey(params.apiKey),
@@ -97,6 +101,7 @@ export function submitGuess(params: {
 }): Promise<GuessResult> {
   return guessAnswer({
     data: {
+      decisionsVersion: readDecisionsVersion(),
       token: params.token,
       guess: params.guess.trim(),
       apiKey: normalizeApiKey(params.apiKey),
@@ -111,6 +116,7 @@ export function submitChat(params: {
 }): Promise<ChatResult> {
   return sendChat({
     data: {
+      decisionsVersion: readDecisionsVersion(),
       token: params.token,
       message: params.message.trim(),
       apiKey: normalizeApiKey(params.apiKey),
@@ -125,6 +131,7 @@ export function submitInspectChat(params: {
 }): Promise<InspectChatResult> {
   return inspectChat({
     data: {
+      decisionsVersion: readDecisionsVersion(),
       token: params.token,
       message: params.message.trim(),
       apiKey: normalizeApiKey(params.apiKey),

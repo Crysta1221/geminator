@@ -189,7 +189,7 @@ async function resolveUnknownWithSearch(
 
 export async function handleAsk(data: z.output<typeof askInput>): Promise<AskResult> {
   const topic = openTopicToken(data.token);
-  const ai = createAI(data.apiKey);
+  const ai = createAI(data.apiKey, data.decisionsVersion);
 
   const firstDecision = await ai.judgeQuestion(topic, data.question);
   // Pick the highest-probability choice from Decisions directly (no probability cutoff).
@@ -206,7 +206,7 @@ export async function handleGuess(data: z.output<typeof guessInput>): Promise<Gu
     return { verdict: "correct" };
   }
 
-  const ai = createAI(data.apiKey);
+  const ai = createAI(data.apiKey, data.decisionsVersion);
   const decision = await ai.judgeGuess(topic, data.guess);
   return { verdict: evaluateGuessDecision(decision) };
 }
@@ -219,7 +219,7 @@ export async function handleChat(data: z.output<typeof chatInput>): Promise<Chat
     return { kind: "guess", verdict: "correct" };
   }
 
-  const ai = createAI(data.apiKey);
+  const ai = createAI(data.apiKey, data.decisionsVersion);
   const decision = await ai.judgeChat(topic, data.message);
   const evaluated = evaluateChatDecision(decision);
   if (evaluated.kind === "guess") {
@@ -236,7 +236,7 @@ export async function handleInspectChat(
   const totalStart = performance.now();
   const topic = openTopicToken(data.token);
   const models = {
-    decisions: getDecisionsModel(),
+    decisions: getDecisionsModel(data.decisionsVersion),
     text: getTextModel(),
   };
 
@@ -258,7 +258,7 @@ export async function handleInspectChat(
     };
   }
 
-  const ai = createAI(data.apiKey);
+  const ai = createAI(data.apiKey, data.decisionsVersion);
   const topicInput = buildTopicInput(topic);
   const decisionsStart = performance.now();
   const decision = await ai.judgeChat(topic, data.message);
@@ -459,7 +459,7 @@ function toProbeResult(settled: PromiseSettledResult<number>): ProbeResult {
 export async function handleTestConnection(
   data: z.output<typeof testConnectionInput>,
 ): Promise<TestConnectionResult> {
-  const ai = createAI(data.apiKey);
+  const ai = createAI(data.apiKey, data.decisionsVersion);
 
   if (data.checkSearch) {
     const [decisions, text, search] = await Promise.allSettled([

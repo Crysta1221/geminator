@@ -87,14 +87,14 @@ export function setAIFactoryForTest(factory: AIFactory | null): void {
   testAIFactory = factory;
 }
 
-export function createAI(requestApiKey?: string): AI {
+export function createAI(requestApiKey?: string, version?: "1" | "2"): AI {
   if (testAIFactory) {
     return testAIFactory(requestApiKey);
   }
   const apiKey = resolveApiKey(requestApiKey);
   return new GenAI({
     apiKey,
-    decisionsModel: getDecisionsModel(),
+    decisionsModel: getDecisionsModel(version),
     textModel: getTextModel(),
   });
 }

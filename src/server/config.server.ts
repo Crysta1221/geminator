@@ -13,7 +13,7 @@ export const THRESHOLDS = {
   guessCloseConfidenceMin: 0.6,
 } as const;
 
-export const DEFAULT_DECISIONS_MODEL = "gemini-decision-1";
+export const DEFAULT_DECISIONS_MODEL = "gemini-decision-2";
 export const DEFAULT_TEXT_MODEL = "gemini-3.5-flash-lite";
 
 function readEnv(name: string): string | undefined {
@@ -41,7 +41,8 @@ export function resolveApiKey(requestApiKey?: string): string {
   throw new Error("missing_api_key");
 }
 
-export function getDecisionsModel(): string {
+export function getDecisionsModel(version?: "1" | "2"): string {
+  if (version) return "gemini-decision-" + version;
   return readEnv("DECISIONS_MODEL") ?? DEFAULT_DECISIONS_MODEL;
 }
 

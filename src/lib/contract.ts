@@ -45,6 +45,7 @@ export function toErrorCode(e: unknown): ErrorCode {
 
 // ---------------- Input schemas (used for both server function validators and client types)
 
+const decisionsVersionSchema = z.enum(["1", "2"]).optional();
 const apiKey = z.string().trim().min(1).max(LIMITS.apiKey).optional();
 const token = z.string().min(10).max(8000);
 
@@ -66,6 +67,7 @@ export const generateTopicInput = z.object({
 export type GenerateTopicInput = z.input<typeof generateTopicInput>;
 
 export const askInput = z.object({
+  decisionsVersion: decisionsVersionSchema,
   token,
   question: z.string().trim().min(1).max(LIMITS.question),
   apiKey,
@@ -73,6 +75,7 @@ export const askInput = z.object({
 export type AskInput = z.input<typeof askInput>;
 
 export const guessInput = z.object({
+  decisionsVersion: decisionsVersionSchema,
   token,
   guess: z.string().trim().min(1).max(LIMITS.guess),
   apiKey,
@@ -80,6 +83,7 @@ export const guessInput = z.object({
 export type GuessInput = z.input<typeof guessInput>;
 
 export const chatInput = z.object({
+  decisionsVersion: decisionsVersionSchema,
   token,
   message: z.string().trim().min(1).max(LIMITS.question),
   apiKey,
@@ -99,6 +103,7 @@ export const revealInput = z.object({
 export type RevealInput = z.input<typeof revealInput>;
 
 export const testConnectionInput = z.object({
+  decisionsVersion: decisionsVersionSchema,
   apiKey,
   /** When true, also probe Google Search (grounding). Each search incurs a charge. */
   checkSearch: z.boolean().default(false),
